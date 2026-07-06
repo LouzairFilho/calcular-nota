@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calculadora de Nota Fiscal</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1, h2 {
+      color: #333;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 18px;
+      box-sizing: border-box;
+      margin-bottom: 15px;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #eeeeee;
+    }
+
+    .destaque {
+      font-weight: bold;
+      background: #f0f7ff;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Calculadora de Nota Fiscal</h1>
+
+  <div class="card">
+    <label for="valorBruto">Valor bruto da nota</label>
+    <input
+      type="text"
+      id="valorBruto"
+      placeholder="Exemplo: 16434,00"
+    />
+
+    <button onclick="calcular()">Calcular</button>
+  </div>
+
+  <div id="resultado"></div>
+
+  <script>
+    function parseValor(valor) {
+      return Number(
+        valor
+          .replace(/\./g, "")
+          .replace(",", ".")
+      );
+    }
+
+    function arredondar(valor) {
+      return Math.round((valor + Number.EPSILON) * 100) / 100;
+    }
+
+    function dinheiro(valor) {
+      return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    function numero(valor) {
+      return valor.toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function percentual(valor) {
+      return numero(valor * 100) + "%";
+    }
+
+    function calcular() {
+      const input = document.getElementById("valorBruto").value.trim();
+      const valorBruto = parseValor(input);
+
+      if (!valorBruto || valorBruto <= 0) {
+        alert("Informe um valor válido. Exemplo: 16434,00");
+        return;
+      }
+
+      const aliquotas = {
+        pis: 0.0065,
+        cofins: 0.03,
+        csll: 0.01,
+        irrf: 0.015,
+        iss: 0.02,
+        cbs: 0.009,
+        inss: 0
+      };
+
+      const pis = arredondar(valorBruto * aliquotas.pis);
+      const cofins = arredondar(valorBruto * aliquotas.cofins);
+      const csll = arredondar(valorBruto * aliquotas.csll);
+      const irrf = arredondar(valorBruto * aliquotas.irrf);
+      const iss = arredondar(valorBruto * aliquotas.iss);
+      const cbs = arredondar(valorBruto * aliquotas.cbs);
+      const inss = arredondar(valorBruto * aliquotas.inss);
+
+      const totalFederal = arredondar(pis + cofins + csll + irrf);
+      const valorLiquido = arredondar(valorBruto - totalFederal);
+
+      document.getElementById("resultado").innerHTML = `
+        <div class="card">
+          <h2>Resumo da Nota</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Valor Total dos Serviços</td>
+              <td>${numero(valorBruto)}</td>
+            </tr>
+            <tr class="destaque">
+              <td>Valor Líquido da Nota Fiscal</td>
+              <td>${numero(valorLiquido)}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Tributação Federal</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Percentual</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Situação Tributária PIS/COFINS</td>
+              <td>-</td>
+              <td>01 - Operação Tributável com Alíquota Básica</td>
+            </tr>
+            <tr>
+              <td>Tipo de Retenção PIS/COFINS/CSLL</td>
+              <td>-</td>
+              <td>PIS/COFINS/CSLL Retidos</td>
+            </tr>
+            <tr>
+              <td>Base de Cálculo PIS/COFINS</td>
+              <td>-</td>
+              <td>${numero(valorBruto)}</td>
+            </tr>
+            <tr>
+              <td>PIS</td>
+              <td>${percentual(aliquotas.pis)}</td>
+              <td>${numero(pis)}</td>
+            </tr>
+            <tr>
+              <td>COFINS</td>
+              <td>${percentual(aliquotas.cofins)}</td>
+              <td>${numero(cofins)}</td>
+            </tr>
+            <tr>
+              <td>CSLL</td>
+              <td>${percentual(aliquotas.csll)}</td>
+              <td>${numero(csll)}</td>
+            </tr>
+            <tr>
+              <td>IRRF</td>
+              <td>${percentual(aliquotas.irrf)}</td>
+              <td>${numero(irrf)}</td>
+            </tr>
+            <tr>
+              <td>CP / INSS</td>
+              <td>${percentual(aliquotas.inss)}</td>
+              <td>${numero(inss)}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>ISS</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Percentual</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Base de Cálculo ISS</td>
+              <td>-</td>
+              <td>${numero(valorBruto)}</td>
+            </tr>
+            <tr>
+              <td>Alíquota ISS</td>
+              <td>${percentual(aliquotas.iss)}</td>
+              <td>${numero(aliquotas.iss * 100)}</td>
+            </tr>
+            <tr>
+              <td>Valor ISSQN</td>
+              <td>-</td>
+              <td>${numero(iss)}</td>
+            </tr>
+            <tr>
+              <td>ISSQN Retido</td>
+              <td>-</td>
+              <td>Não</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Valor Aproximado dos Tributos</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Tipo de Informação</td>
+              <td>Valores Monetários</td>
+            </tr>
+            <tr>
+              <td>Federal</td>
+              <td>${numero(totalFederal)}</td>
+            </tr>
+            <tr>
+              <td>Estadual</td>
+              <td>0,00</td>
+            </tr>
+            <tr>
+              <td>Municipal</td>
+              <td>${numero(iss)}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>IBS / CBS</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Indicador da Operação</td>
+              <td>Operação onerosa / prestação de serviço normal</td>
+            </tr>
+            <tr>
+              <td>Situação Tributária</td>
+              <td>Tributação regular / tributada</td>
+            </tr>
+            <tr>
+              <td>Classificação Tributária</td>
+              <td>Tributação integral / operação tributada integralmente</td>
+            </tr>
+            <tr>
+              <td>Base de Cálculo</td>
+              <td>${numero(valorBruto)}</td>
+            </tr>
+            <tr>
+              <td>Tipo Ente Governamental</td>
+              <td>Nenhum item selecionado</td>
+            </tr>
+            <tr>
+              <td>Destinatário é o Tomador do Serviço?</td>
+              <td>Sim</td>
+            </tr>
+            <tr>
+              <td>Tipo Operação</td>
+              <td>Selecione</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>CBS</h2>
+          <table>
+            <tr>
+              <th>Campo</th>
+              <th>Percentual</th>
+              <th>Valor para preencher</th>
+            </tr>
+            <tr>
+              <td>Base CBS</td>
+              <td>-</td>
+              <td>${numero(valorBruto)}</td>
+            </tr>
+            <tr>
+              <td>Alíquota CBS</td>
+              <td>${percentual(aliquotas.cbs)}</td>
+              <td>${numero(aliquotas.cbs * 100)}</td>
+            </tr>
+            <tr>
+              <td>Percentual da Redução de Alíquota</td>
+              <td>0,00%</td>
+              <td>0,00</td>
+            </tr>
+            <tr>
+              <td>Alíquota Efetiva CBS</td>
+              <td>${percentual(aliquotas.cbs)}</td>
+              <td>${numero(aliquotas.cbs * 100)}</td>
+            </tr>
+            <tr>
+              <td>Valor Total CBS</td>
+              <td>-</td>
+              <td>${numero(cbs)}</td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+  </script>
+
+</body>
+</html>
